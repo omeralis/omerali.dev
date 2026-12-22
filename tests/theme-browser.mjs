@@ -59,10 +59,10 @@ try {
         const color = name => { const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return /^#[\da-f]{3}$/i.test(value) ? `#${value.slice(1).split('').map(c => c + c).join('')}` : value; };
         return { bg: color('--bg'), surface: color('--surface'), brand: color('--brand'), accent: color('--accent') };
       });
-      assert.equal(palette.bg, theme === 'dark' ? '#09090b' : '#f7f8f7');
-      assert.equal(palette.surface, theme === 'dark' ? '#131316' : '#ffffff');
-      assert.equal(palette.brand, theme === 'dark' ? '#34d399' : '#10b981');
-      assert.equal(palette.accent, theme === 'dark' ? '#4ade80' : '#047857');
+      assert.equal(palette.bg, theme === 'dark' ? '#06262d' : '#f0f5f5');
+      assert.equal(palette.surface, theme === 'dark' ? '#0b323b' : '#ffffff');
+      assert.equal(palette.brand, '#c9b8ff');
+      assert.equal(palette.accent, theme === 'dark' ? '#cdbeff' : '#0b5563');
       if ([360, 1440].includes(width)) {
         await page.screenshot({ path: `${output}/${theme}-${locale}-${width}.png`, fullPage: true });
         await page.screenshot({ path: `${output}/${theme}-${locale}-${width}-hero.png` });
