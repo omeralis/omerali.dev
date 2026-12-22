@@ -30,4 +30,3 @@ export function subscribeTheme(listener: () => void) {
   applyTheme();
   return () => { window.removeEventListener("portfolio-theme", update); window.removeEventListener("storage", storage); media.removeEventListener("change", update); };
 }
-export function getServerTheme(): ThemePreference { return "system"; }

@@ -6,7 +6,7 @@ import type { CaseStudy, CmsResult, ProjectPage, ProjectType } from "./project-t
 
 const populate = { "populate[technologies]": "true", "populate[coverImage]": "true", "populate[gallery]": "true", "populate[features]": "true", "populate[responsibilities]": "true", "populate[seo][populate][ogImage]": "true" };
 const summaryPopulate = { "populate[technologies]": "true", "populate[coverImage]": "true" };
-const summaryFields = Object.fromEntries(["title", "slug", "shortDescription", "projectType", "featured", "displayOrder", "projectYear", "publishedAt", "updatedAt", "locale"].map((field, index) => [`fields[${index}]`, field]));
+const summaryFields = Object.fromEntries(["title", "slug", "shortDescription", "projectType", "featured", "displayOrder", "projectYear", "demoUrl", "publishedAt", "updatedAt", "locale"].map((field, index) => [`fields[${index}]`, field]));
 export async function queryProjects(locale: Locale, query: Record<string, string> = {}, detail = false): Promise<CmsResult<ProjectPage>> {
   try {
     const base = process.env.STRAPI_API_URL || process.env.STRAPI_URL || "https://api.omerali.dev";
@@ -27,7 +27,7 @@ export const getProject = cache(async (locale: Locale, slug: string): Promise<Cm
   const alternate = await queryProjects(locale === "en" ? "ar" : "en", { "filters[documentId][$eq]": project.documentId, "pagination[pageSize]": "1" });
   return { ok: true, value: { ...project, localizations: alternate.ok ? alternate.value.projects.map(p => ({ locale: p.locale, slug: p.slug, publishedAt: p.publishedAt })) : [] } };
 });
-export const getFeaturedProjects = (locale: Locale) => queryProjects(locale, { "filters[featured][$eq]": "true", "pagination[pageSize]": "3" });
+export const getFeaturedProjects = (locale: Locale) => queryProjects(locale, { "filters[featured][$eq]": "true", "pagination[pageSize]": "6" });
 export const getProjectList = (locale: Locale, page = 1, type?: ProjectType) => queryProjects(locale, { "pagination[page]": String(page), ...(type ? { "filters[projectType][$eq]": type } : {}) });
 export const getCategories = cache(async (locale: Locale): Promise<CmsResult<ProjectType[]>> => {
   const categories = new Set<ProjectType>();

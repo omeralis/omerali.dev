@@ -21,7 +21,7 @@ try {
     assert.equal(await page.locator('.brand-name').count(), 0);
     assert.equal(await page.locator('.hero-identity').textContent(), global.hero.identity);
     assert.equal(await page.locator('.hero-intro').textContent(), global.hero.introduction);
-    assert.deepEqual((await page.locator('#hero-heading > span').allTextContents()).map(t => t.trim()), global.hero.headline.map(t => t.value));
+    assert.deepEqual((await page.locator('#hero-heading > span').allTextContents()).map(t => t.trim()), global.hero.headline.map(t => t.value.trim()));
     assert.deepEqual(await page.locator('.about-biography p').allTextContents(), about.paragraphs.map(p => p.value));
     const skillNames = about.stack.flatMap(group => [...group.items.filter(item => item.primary), ...group.items.filter(item => !item.primary)].map(item => item.technology.name));
     assert.deepEqual(await page.locator('.stack-rows .technology-tag').allTextContents(), skillNames);

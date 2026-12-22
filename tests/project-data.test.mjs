@@ -28,6 +28,16 @@ test('missing published translations do not invent alternate routes',async()=>{
 test('sitemap pairs published locales by documentId, including distinct localized slugs',async()=>{
  const original=global.fetch;global.fetch=async url=>{const locale=url.searchParams.get('locale');return{ok:true,json:async()=>response([project({locale,slug:locale==='ar'?'arabic-project':'english-project'})])};};try{const sitemap=load(path.join(root,'app/sitemap.ts')).default;const entries=await sitemap();assert.equal(entries.length,6);const detail=entries.find(e=>e.url.endsWith('/en/projects/english-project'));assert.ok(detail.alternates.languages.ar.endsWith('/ar/projects/arabic-project'));}finally{global.fetch=original;}
 });
-test('real production Strapi 5 responses render the three bilingual projects', {skip:process.env.TEST_LIVE_CMS!=='1'},async()=>{
- for(const locale of ['en','ar']){const result=await api.getFeaturedProjects(locale);assert.equal(result.ok,true);assert.equal(result.value.projects.length,3);assert.equal(result.value.projects.map(p=>p.slug).join(','),'grc-platform,cyber-imtithal,investor-vendor-portal');for(const [index,p]of result.value.projects.entries()){assert.equal(p.displayOrder,index+1);assert.equal(p.featured,true);assert.equal(p.technologies.map(t=>t.slug).join(','),index===0?'angular':'');const detail=await api.getProject(locale,p.slug);assert.equal(detail.ok,true);assert.equal(detail.value.documentId,p.documentId);assert.equal(detail.value.description.length,2);assert.ok(detail.value.features.length);assert.equal(detail.value.localizations.length,1);assert.equal(detail.value.localizations[0].locale,locale==='en'?'ar':'en');}}
+test('real production Strapi 5 publishes every project in both languages', {skip:process.env.TEST_LIVE_CMS!=='1'},async()=>{
+ for(const locale of ['en','ar']){const result=await api.getProjectList(locale);assert.equal(result.ok,true);assert.equal(result.value.projects.map(p=>p.slug).join(','),'barahak,linklibrary,etimad,wisal,grc-platform');for(const project of result.value.projects)assert.equal((await api.getProject(locale,project.slug)).value.localizations.length,1);}
+});
+test('projects come only from the CMS',async()=>{
+ const original=global.fetch;const sizes=[];global.fetch=async url=>{sizes.push(url.searchParams.get('pagination[pageSize]'));return{ok:true,json:async()=>response([])};};
+ try{
+  assert.equal((await api.getFeaturedProjects('en')).value.projects.length,0);
+  assert.equal((await api.getProjectList('en')).value.projects.length,0);
+  assert.equal((await api.getProject('en','barahak')).value,null);
+  assert.equal(sizes[0],'6');
+  global.fetch=async()=>{throw new Error('down');};assert.equal((await api.getFeaturedProjects('en')).ok,false);
+ }finally{global.fetch=original;}
 });

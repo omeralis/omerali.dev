@@ -6,6 +6,10 @@ const origin = process.env.BROWSER_ORIGIN || 'http://127.0.0.1:3017';
 const output = process.env.THEME_ARTIFACT_DIR || 'test-results/themes';
 const browser = await chromium.launch({ headless: true, channel: 'msedge' });
 const errors = [], results = [];
+const api = process.env.STRAPI_API_URL || 'https://api.omerali.dev';
+// Every project comes from the CMS.
+const projects = Object.fromEntries(await Promise.all(['en', 'ar'].map(async locale => [locale, (await (await fetch(`${api}/api/projects?locale=${locale}&populate=technologies&sort=displayOrder:asc`)).json()).data])));
+const slugs = Object.fromEntries(Object.entries(projects).map(([locale, list]) => [locale, list.map(p => p.slug)]));
 await fs.mkdir(output, { recursive: true });
 try {
   for (const theme of ['dark', 'light']) for (const locale of ['en', 'ar']) {
@@ -21,15 +25,16 @@ try {
     await page.route('**/*.js', async route => { await scriptsReady; await route.continue(); });
     await page.goto(`${origin}/${locale}`, { waitUntil: 'commit' });
     await page.locator('#projects .project-preview').first().waitFor();
-    await page.waitForFunction(() => document.querySelector('.theme-toggle')?.value === 'system');
+    await page.waitForFunction(() => document.querySelector('.theme-toggle') && !localStorage.getItem('theme'));
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+    assert.equal(await page.locator('.theme-toggle svg:visible').getAttribute('class'), theme === 'dark' ? 'theme-moon' : 'theme-sun');
     // Live OS changes affect System only, without a reload.
     const opposite = theme === 'dark' ? 'light' : 'dark';
     await page.emulateMedia({ colorScheme: opposite });
     releaseScripts();
     await page.waitForFunction(t => document.documentElement.dataset.theme === t, opposite);
     await page.unroute('**/*.js');
-    await page.locator('.theme-toggle').selectOption(theme);
+    await page.locator('.theme-toggle').click();
     await page.emulateMedia({ colorScheme: opposite });
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -41,7 +46,7 @@ try {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${origin}/${locale}`, { waitUntil: 'domcontentloaded' });
       await page.locator('#projects .project-preview').first().waitFor();
-      assert.equal(await page.locator('#projects .project-preview').count(), 3);
+      assert.equal(await page.locator('#projects .project-preview').count(), slugs[locale].length);
       assert.equal(await page.locator('.capability-row').count(), 6);
       assert.equal(await page.locator('.career-entry').count(), 7);
       assert.equal(await page.locator('#contact a[data-method=linkedin]').getAttribute('href'), 'https://www.linkedin.com/in/omeraliabdallh');
@@ -75,24 +80,24 @@ try {
       assert.equal(await page.locator('.site-header').evaluate(el => getComputedStyle(el).position), 'sticky');
       assert.equal(await page.locator('.monogram').count(), 2);
       assert.equal(await page.locator('#contact a[data-method=github]').getAttribute('href'), 'https://github.com/omeralis');
-      for (const key of ['email', 'phone', 'whatsapp']) assert.equal(await page.locator(`#contact [data-method=${key}]`).getAttribute('aria-disabled'), 'true');
+      for (const key of ['email', 'phone', 'whatsapp']) assert.equal(await page.locator(`#contact [data-method=${key}]`).getAttribute('aria-disabled'), null);
       await page.locator('#contact').evaluate(el => el.scrollIntoView({ block: 'start' }));
       await page.waitForFunction(() => document.querySelector('#main-nav a[aria-current]')?.getAttribute('href')?.endsWith('#contact'));
       await page.goto(`${origin}/${locale}/projects`, { waitUntil: 'domcontentloaded' });
       await page.locator('.project-preview').first().waitFor();
-      assert.equal(await page.locator('.project-preview').count(), 3);
+      assert.equal(await page.locator('.project-preview').count(), slugs[locale].length);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-      for (const slug of ['grc-platform', 'cyber-imtithal', 'investor-vendor-portal']) {
+      for (const slug of slugs[locale]) {
         assert.equal((await page.goto(`${origin}/${locale}/projects/${slug}`, { waitUntil: 'domcontentloaded' })).status(), 200);
         await page.locator('.case-heading h1').waitFor();
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-        assert.equal(await page.locator('.case-heading .project-technologies li').count(), slug === 'grc-platform' ? 1 : 0);
+        assert.equal(await page.locator('.case-heading .project-technologies li').count(), projects[locale].find(p => p.slug === slug).technologies.length);
         if (slug === 'grc-platform' && width === 360) await page.screenshot({ path: `${output}/${theme}-${locale}-detail-mobile.png`, fullPage: true });
       }
-      results.push({ theme, locale, width, home: true, listing: 3, details: 3 });
+      results.push({ theme, locale, width, home: true, listing: slugs[locale].length, details: slugs[locale].length });
     }
-    await page.locator('.theme-toggle').selectOption('system');
+    await page.locator('.theme-toggle').click();
     assert.equal(await page.evaluate(() => localStorage.getItem('theme')), null);
     assert.equal(await page.locator('html').getAttribute('data-theme'), opposite);
     await context.close();

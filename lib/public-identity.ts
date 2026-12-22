@@ -2,6 +2,7 @@
 // CMS professional copy and all other contact destinations remain authoritative.
 export const publicIdentity = {
   github: "https://github.com/omeralis",
+  resume: "https://omerali.dev/assets/file/OmerAli.pdf",
   location: { en: "Riyadh, Saudi Arabia", ar: "الرياض، المملكة العربية السعودية" },
 } as const;
 
