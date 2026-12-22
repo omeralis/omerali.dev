@@ -5,10 +5,10 @@ export const messages = {
   "en": {
     "nav": [
       "Home",
-      "About",
+      "Projects",
       "Services",
       "Experience",
-      "Projects",
+      "About",
       "Contact"
     ],
     "skip": "Skip to content",
@@ -18,10 +18,10 @@ export const messages = {
   "ar": {
     "nav": [
       "الرئيسية",
-      "نبذة",
+      "مشاريعي",
       "الخدمات",
       "الخبرات",
-      "مشاريعي",
+      "نبذة",
       "تواصل"
     ],
     "skip": "انتقل إلى المحتوى",
@@ -29,4 +29,4 @@ export const messages = {
     "menu": "التنقل"
   }
 } as const;
-export const sectionIds = ["home", "about", "services", "experience", "projects", "contact"] as const;
+export const sectionIds = ["home", "projects", "services", "experience", "about", "contact"] as const;

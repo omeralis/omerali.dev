@@ -24,6 +24,7 @@ try {
   assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.goto(`${origin}/${locale}/projects`, { waitUntil: "domcontentloaded" });
+  await page.locator(".project-preview").first().waitFor(); // The list streams in after the shell.
   assert.equal(await page.locator(".project-preview").count(), 12);
   assert.equal(await page.locator(".project-filters a").count(), 4);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

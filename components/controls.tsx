@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { getServerTheme, getThemePreference, setThemePreference, subscribeTheme } from "@/lib/theme";
+import { useEffect, useRef, useState } from "react";
+import { setThemePreference, subscribeTheme } from "@/lib/theme";
 import { messages, sectionIds, type Locale } from "@/lib/i18n";
 export function LanguageSwitch({ locale }: { locale: Locale }) {
  const pathname = usePathname(); const next = locale === "en" ? "ar" : "en";
@@ -14,8 +14,14 @@ export function LanguageSwitch({ locale }: { locale: Locale }) {
  }}>{next === "ar" ? "العربية" : "English"}</a>;
 }
 export function ThemeToggle({ locale }: { locale: Locale }) {
- const preference = useSyncExternalStore(subscribeTheme, getThemePreference, getServerTheme);
- return <select className="control theme-toggle" aria-label={messages[locale].theme} value={preference} onChange={event => { const value = event.target.value; if (value === "dark" || value === "light" || value === "system") setThemePreference(value); }}><option value="system">{locale === "ar" ? "النظام" : "System"}</option><option value="dark">{locale === "ar" ? "داكن" : "Dark"}</option><option value="light">{locale === "ar" ? "فاتح" : "Light"}</option></select>;
+ useEffect(() => subscribeTheme(() => {}), []);
+ const toggle = () => {
+   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+   // Choosing what the device already uses hands control back to the device.
+   setThemePreference(matchMedia("(prefers-color-scheme: dark)").matches === (next === "dark") ? "system" : next);
+ };
+ // Both icons are rendered and CSS shows the current theme's, so the first paint is right before scripts load.
+ return <button type="button" className="control theme-toggle" aria-label={messages[locale].theme} title={messages[locale].theme} onClick={toggle}><svg className="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><svg className="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>;
 }
 export function Navigation({ locale }: { locale: Locale }) {
  const [open, setOpen] = useState(false);
